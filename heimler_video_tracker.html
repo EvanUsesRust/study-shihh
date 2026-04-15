@@ -1,0 +1,92 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.container { padding: 1rem 0; }
+.player-wrap { background: #000; border-radius: var(--border-radius-lg); overflow: hidden; aspect-ratio: 16/9; margin-bottom: 1rem; }
+.player-wrap iframe { width: 100%; height: 100%; border: none; display: block; }
+.now-playing { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.video-title { font-size: 17px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 1rem; }
+.playlist { display: flex; flex-direction: column; gap: 8px; }
+.video-card { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); cursor: pointer; transition: background 0.15s; }
+.video-card:hover { background: var(--color-background-secondary); }
+.video-card.active { border: 1.5px solid var(--color-border-info); background: var(--color-background-info); }
+.video-card.watched { opacity: 0.6; }
+.num { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); min-width: 20px; }
+.video-card.active .num { color: var(--color-text-info); }
+.info { flex: 1; }
+.vtitle { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+.vsub { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.video-card.active .vtitle { color: var(--color-text-info); }
+.check-btn { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--color-border-secondary); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; }
+.check-btn.done { background: var(--color-background-success); border-color: var(--color-border-success); }
+.check-btn svg { width: 14px; height: 14px; }
+.progress-bar { height: 4px; background: var(--color-background-secondary); border-radius: 2px; margin-bottom: 1rem; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--color-text-info); border-radius: 2px; transition: width 0.3s; }
+.progress-label { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 6px; }
+</style>
+<div class="container">
+  <div class="player-wrap">
+    <iframe id="player" src="https://www.youtube.com/embed/oZXmTsPLQ20?autoplay=0" allowfullscreen allow="autoplay"></iframe>
+  </div>
+  <p class="now-playing">Now playing</p>
+  <p class="video-title" id="current-title">APWH 7.6 – Causes of World War II</p>
+
+  <p class="progress-label" id="progress-label">0 of 5 watched</p>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+
+  <div class="playlist" id="playlist"></div>
+</div>
+
+<script>
+const videos = [
+  { id: "oZXmTsPLQ20", title: "APWH 7.6", sub: "Causes of World War II" },
+  { id: "zAzpkrTcvFA", title: "APWH 7.7", sub: "Conducting World War II" },
+  { id: "oRyuspTSDOc", title: "APWH 7.8", sub: "Mass Atrocities After 1900" },
+  { id: "KBp4vDOsddE", title: "APWH 8.2", sub: "The Cold War" },
+  { id: "cj5437viW4k", title: "APWH 8.5", sub: "Decolonization After 1900" },
+];
+
+let current = 0;
+let watched = new Set();
+
+function render() {
+  const list = document.getElementById("playlist");
+  list.innerHTML = "";
+  videos.forEach((v, i) => {
+    const card = document.createElement("div");
+    card.className = "video-card" + (i === current ? " active" : "") + (watched.has(i) ? " watched" : "");
+    card.innerHTML = `
+      <span class="num">${i + 1}</span>
+      <div class="info">
+        <div class="vtitle">${v.title}</div>
+        <div class="vsub">${v.sub}</div>
+      </div>
+      <button class="check-btn${watched.has(i) ? " done" : ""}" title="Mark watched">
+        <svg viewBox="0 0 16 16" fill="none" stroke="${watched.has(i) ? "var(--color-text-success)" : "var(--color-text-secondary)"}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3,8 6.5,12 13,4"/>
+        </svg>
+      </button>
+    `;
+    card.addEventListener("click", (e) => {
+      if (e.target.closest(".check-btn")) {
+        if (watched.has(i)) watched.delete(i); else watched.add(i);
+        render();
+        return;
+      }
+      current = i;
+      document.getElementById("player").src = `https://www.youtube.com/embed/${v.id}?autoplay=1`;
+      document.getElementById("current-title").textContent = `${v.title} – ${v.sub}`;
+      render();
+    });
+    list.appendChild(card);
+  });
+
+  const count = watched.size;
+  const pct = Math.round((count / videos.length) * 100);
+  document.getElementById("progress-fill").style.width = pct + "%";
+  document.getElementById("progress-label").textContent = `${count} of ${videos.length} watched`;
+}
+
+render();
+</script>
